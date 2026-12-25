@@ -3,8 +3,14 @@
   X-Content-Type-Options: nosniff
   Access-Control-Allow-Origin: *
 
-/0.2.0/*.json
+/0.3.0/topology-capability-doc.schema.json
+  Content-Type: application/schema+json; charset=utf-8
+
+/0.2.0/topology-capability-doc.schema.json
   Content-Type: application/schema+json; charset=utf-8
 
 /0.2.0/*.proto
+  Content-Type: text/plain; charset=utf-8
+
+/0.3.0/*.proto
   Content-Type: text/plain; charset=utf-8

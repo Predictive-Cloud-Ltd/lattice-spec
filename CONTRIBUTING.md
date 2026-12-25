@@ -24,12 +24,16 @@ Editorial changes (typos, clarifications, examples) can go straight to a PR.
 
 ## Validating locally
 
-The conformance harness validates every example in `0.2.0/examples/` against the JSON Schema (draft 2020-12), then runs semantic checks the schema cannot express:
+The harness checks every example under both version directories against its own JSON Schema (draft 2020-12), then runs semantic checks. To check a producer, pass one JSON document per line to the same validator.
 
-```
+```sh
 cd editor
 npm ci
-npm run test:conformance
+npm test
+npm run build
+./node_modules/.bin/tsc --noEmit
+# Optional, with an exported producer corpus
+node scripts/conformance.mjs --jsonl /path/to/fragments.jsonl
 ```
 
 The harness checks invariants such as unique node IDs, valid relationship endpoints, `deviceType` references resolving to a declared descriptor, capability `accessPath` references, `ref`/`cap_ref` uniqueness rules, and deterministic `aggregate` primary-selection. Data-plane requirements (`docVersion`, per-capability `ref`/`accessPath`) are enforced for merged `site` docs and relaxed for description-only `fragment`s; `editor/scripts/conformance.test.mjs` (run via `npm run test:unit`) covers these rules.

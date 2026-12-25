@@ -25,7 +25,7 @@ interface TopologyCanvasProps {
 }
 
 export function TopologyCanvas({ doc, samples, selectedId, onSelect }: TopologyCanvasProps) {
-  const rf = useRef<ReactFlowInstance | null>(null);
+  const rf = useRef<ReactFlowInstance<Node<DeviceNodeData>, Edge> | null>(null);
 
   // Structure (nodes/edges/layout) recomputes only when the doc changes,
   // so user drags survive samples/selection updates.

@@ -1,0 +1,609 @@
+{
+  "topologyVersion": "0.3.0",
+  "scope": "fragment",
+  "producer": {
+    "name": "predbat-gateway",
+    "provider": "predbat-gateway",
+    "authority": 0
+  },
+  "nodes": [
+    {
+      "id": "GW_TEST",
+      "kind": "gateway",
+      "attributes": {
+        "ratedW": 6000,
+        "configuredChildren": 1,
+        "batteryCount": 0,
+        "dtc": 28673,
+        "fw": 0
+      },
+      "parameters": {
+        "rated_power": 6000
+      },
+      "aggregate": {
+        "serves": true,
+        "minChildren": 2,
+        "priority": 10,
+        "over": "contains"
+      },
+      "accessPaths": [
+        {
+          "id": "gw-local",
+          "provider": "predbat-gateway",
+          "preference": 10,
+          "slave": 0,
+          "slotIndex": -1,
+          "dongleSlot": 0
+        }
+      ],
+      "capabilities": [
+        {
+          "capability": "battery.soc",
+          "ref": 1,
+          "unit": "%",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 1801,
+            "encoding": "u16_vec",
+            "count": 1,
+            "transform": {
+              "kind": "identity"
+            }
+          },
+          "reducer": "mean"
+        },
+        {
+          "capability": "battery.power",
+          "ref": 2,
+          "x-predbat:powerPoint": "gateway-total",
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 1702,
+            "encoding": "i16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "meter.grid_power",
+          "ref": 3,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 1616,
+            "encoding": "i16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "pv.power",
+          "ref": 4,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 1617,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "meter.load_power",
+          "ref": 5,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 1618,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "meter.grid_voltage",
+          "ref": 6,
+          "unit": "V",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 1608,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": 1,
+              "den": 10
+            }
+          }
+        },
+        {
+          "capability": "battery.charge_power_limit",
+          "ref": 7,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 313,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": {
+                "ref": "rated_power"
+              },
+              "den": 100
+            }
+          },
+          "control": {
+            "protocol": "modbus",
+            "op": "write_single",
+            "address": 313,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": {
+                "ref": "rated_power"
+              },
+              "den": 100,
+              "round": "half_up",
+              "max": 100
+            }
+          },
+          "shape": "setpoint",
+          "tier": 1,
+          "constraints": {
+            "min": 0,
+            "max": "rated",
+            "scope": "node"
+          }
+        },
+        {
+          "capability": "battery.discharge_power_limit",
+          "ref": 8,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 314,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": {
+                "ref": "rated_power"
+              },
+              "den": 100
+            }
+          },
+          "control": {
+            "protocol": "modbus",
+            "op": "write_single",
+            "address": 314,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": {
+                "ref": "rated_power"
+              },
+              "den": 100,
+              "round": "half_up",
+              "max": 100
+            }
+          },
+          "shape": "setpoint",
+          "tier": 1,
+          "constraints": {
+            "min": 0,
+            "max": "rated",
+            "scope": "node"
+          }
+        }
+      ]
+    },
+    {
+      "id": "CH_ONE",
+      "kind": "inverter",
+      "attributes": {
+        "ratedW": 6000,
+        "configuredChildren": 0,
+        "batteryCount": 0,
+        "dtc": 32769,
+        "fw": 0
+      },
+      "parameters": {
+        "rated_power": 6000,
+        "capacity": {
+          "source": "battery.capacity"
+        }
+      },
+      "accessPaths": [
+        {
+          "id": "gw-local",
+          "provider": "predbat-gateway",
+          "preference": 10,
+          "slave": 0,
+          "slotIndex": -1,
+          "dongleSlot": 0
+        }
+      ],
+      "capabilities": [
+        {
+          "capability": "battery.capacity",
+          "ref": 9,
+          "unit": "Wh",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 55,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": 3072,
+              "den": 10
+            }
+          }
+        },
+        {
+          "capability": "battery.soc",
+          "ref": 10,
+          "unit": "%",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 59,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "battery.power",
+          "ref": 11,
+          "x-predbat:powerPoint": "battery-dc",
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 52,
+            "encoding": "i16",
+            "transform": {
+              "kind": "negate"
+            }
+          }
+        },
+        {
+          "capability": "battery.charge_power_limit",
+          "ref": 12,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 111,
+            "encoding": "u16",
+            "transform": {
+              "kind": "pipeline",
+              "steps": [
+                {
+                  "kind": "clamp",
+                  "min": 0,
+                  "max": 50
+                },
+                {
+                  "kind": "ratio",
+                  "num": {
+                    "ref": "capacity"
+                  },
+                  "den": 100
+                }
+              ]
+            }
+          },
+          "control": {
+            "protocol": "modbus",
+            "op": "write_single",
+            "address": 111,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": {
+                "ref": "capacity"
+              },
+              "den": 100,
+              "round": "half_up",
+              "max": 50,
+              "onRefUnavailable": "max"
+            }
+          },
+          "shape": "setpoint",
+          "tier": 1,
+          "constraints": {
+            "min": 0,
+            "max": "min(capacity/2, rated)",
+            "scope": "node"
+          }
+        },
+        {
+          "capability": "battery.discharge_power_limit",
+          "ref": 13,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 112,
+            "encoding": "u16",
+            "transform": {
+              "kind": "pipeline",
+              "steps": [
+                {
+                  "kind": "clamp",
+                  "min": 0,
+                  "max": 50
+                },
+                {
+                  "kind": "ratio",
+                  "num": {
+                    "ref": "capacity"
+                  },
+                  "den": 100
+                }
+              ]
+            }
+          },
+          "control": {
+            "protocol": "modbus",
+            "op": "write_single",
+            "address": 112,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": {
+                "ref": "capacity"
+              },
+              "den": 100,
+              "round": "half_up",
+              "max": 50,
+              "onRefUnavailable": "max"
+            }
+          },
+          "shape": "setpoint",
+          "tier": 1,
+          "constraints": {
+            "min": 0,
+            "max": "min(capacity/2, rated)",
+            "scope": "node"
+          }
+        },
+        {
+          "capability": "battery.target_soc",
+          "ref": 14,
+          "unit": "%",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 116,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          },
+          "control": {
+            "protocol": "modbus",
+            "op": "write_single",
+            "address": 116,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          },
+          "shape": "setpoint",
+          "tier": 1,
+          "constraints": {
+            "min": 0,
+            "max": 100,
+            "scope": "node"
+          }
+        },
+        {
+          "capability": "battery.reserve_soc",
+          "ref": 15,
+          "unit": "%",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_holding",
+            "address": 110,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          },
+          "control": {
+            "protocol": "modbus",
+            "op": "write_single",
+            "address": 110,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          },
+          "shape": "setpoint",
+          "tier": 1,
+          "constraints": {
+            "min": 0,
+            "max": 100,
+            "scope": "node"
+          }
+        },
+        {
+          "capability": "meter.grid_power",
+          "ref": 16,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 30,
+            "encoding": "i16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "meter.grid_voltage",
+          "ref": 17,
+          "unit": "V",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 5,
+            "encoding": "u16",
+            "transform": {
+              "kind": "ratio",
+              "num": 1,
+              "den": 10
+            }
+          }
+        },
+        {
+          "capability": "x-givenergy:pv1_power",
+          "ref": 18,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 18,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "x-givenergy:pv2_power",
+          "ref": 19,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 20,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        },
+        {
+          "capability": "pv.power",
+          "ref": 20,
+          "unit": "W",
+          "derived": {
+            "op": "sum",
+            "inputs": [
+              {
+                "ref": "x-givenergy:pv1_power",
+                "weight": 1
+              },
+              {
+                "ref": "x-givenergy:pv2_power",
+                "weight": 1
+              }
+            ]
+          }
+        },
+        {
+          "capability": "meter.load_power",
+          "ref": 21,
+          "unit": "W",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 42,
+            "encoding": "i16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "CH_ONE:bms1",
+      "kind": "battery",
+      "attributes": {
+        "ratedW": 6000,
+        "configuredChildren": 0,
+        "batteryCount": 0
+      },
+      "parameters": {
+        "rated_power": 6000
+      },
+      "accessPaths": [
+        {
+          "id": "gw-local",
+          "provider": "predbat-gateway",
+          "preference": 10,
+          "slave": 50,
+          "slotIndex": -1,
+          "dongleSlot": 0
+        }
+      ],
+      "capabilities": [
+        {
+          "capability": "battery.cycle_count",
+          "ref": 22,
+          "unit": "count",
+          "accessPath": "gw-local",
+          "read": {
+            "protocol": "modbus",
+            "op": "read_input",
+            "address": 96,
+            "encoding": "u16",
+            "transform": {
+              "kind": "identity"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "GW_TEST",
+      "to": "CH_ONE",
+      "type": "contains"
+    },
+    {
+      "from": "CH_ONE",
+      "to": "CH_ONE:bms1",
+      "type": "contains"
+    }
+  ]
+}

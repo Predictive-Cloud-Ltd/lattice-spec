@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Lattice — an open standard for device topology &amp; capability</title>
-  <meta name="description" content="Lattice is an open, vendor-neutral standard for describing a site's devices — and how to read and control them — as data. OpenAPI for energy devices." />
+  <title>Lattice | Energy device topology and capabilities</title>
+  <meta name="description" content="Explore the Lattice v0.3.0 discovery and telemetry candidate and the frozen v0.2.0 release." />
   <style>
     :root { --bg:#0b1020; --card:#141b32; --ink:#e7ecf5; --muted:#9fb0cf; --accent:#6ea8fe; --line:#26314f; }
     * { box-sizing:border-box; }
@@ -12,10 +12,15 @@
            font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
     .wrap { max-width:860px; margin:0 auto; padding:0 24px; }
     header { padding:72px 0 40px; }
-    .logo { font-weight:800; font-size:44px; letter-spacing:-0.02em; }
+    .logo { margin:0; font-weight:800; font-size:44px; letter-spacing:-0.02em; }
     .tag { color:var(--muted); font-size:20px; margin-top:8px; }
     .pill { display:inline-block; margin-top:18px; padding:4px 12px; border:1px solid var(--line);
             border-radius:999px; color:var(--muted); font-size:13px; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin:24px 0; }
+    .actions a { border-radius:8px; padding:10px 16px; font-weight:600; border:1px solid #496399; }
+    .actions a:first-child { background:#a7cdff; color:#0a1831; border-color:#a7cdff; }
+    a:focus-visible { outline:3px solid #75e9d8; outline-offset:4px; }
+    .card:hover { border-color:#7ba9ed; }
     h2 { margin:40px 0 12px; font-size:22px; }
     p, li { color:var(--ink); }
     .muted { color:var(--muted); }
@@ -33,34 +38,42 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="logo">Lattice</div>
-      <div class="tag">An open standard for describing device topology &amp; capability — <em>OpenAPI for energy devices</em>.</div>
-      <span class="pill">v0.2.0 · first frozen release · provisional name</span>
+      <h1 class="logo">Lattice</h1>
+      <div class="tag">An open standard for describing energy devices and how they connect.</div>
+      <span class="pill">v0.3.0 candidate · v0.2.0 frozen</span>
     </header>
 
-    <p>Describe a site's devices — what's there, how it's wired together, what each can measure or do, and concretely how to read and control it — as a <strong>document</strong> any consumer ingests with <strong>zero per-vendor code</strong>. The same model is <strong>scale-free</strong>: one battery cell, a home, a building, or a whole city.</p>
+    <p>A Hub can tell an application which batteries, meters and inverters it sees. Lattice describes their connections, the measurements they offer and the paths available to reach them.</p>
 
-    <h2>The model, in one breath</h2>
-    <p class="muted">A <strong>graph</strong> of nodes (typed relationships: contains / measures / controls / powers) → each offering <strong>capabilities</strong> (domain-agnostic read/control) → with concrete <strong>bindings</strong> reachable via <strong>ranked access paths</strong> (gateway <em>or</em> cloud, with fallback) → a protobuf <strong>data plane</strong> over MQTT, typed by the document.</p>
-
-    <h2>Artifacts (v0.2.0)</h2>
+    <nav class="actions" aria-label="Examples">
+      <a href="https://editor.lattice-spec.org/#example=hub">Open the Hub example →</a>
+      <a href="https://editor.lattice-spec.org/#example=power">Compare power readings →</a>
+    </nav>
+    <h2>v0.3.0 discovery and telemetry</h2>
     <div class="grid">
-      <a class="card" href="/0.2.0/topology-capability-doc.schema.json"><h3>Meta-schema →</h3><p>JSON Schema 2020-12. The canonical <code>$id</code>.</p></a>
-      <a class="card" href="/0.2.0/topology-data-plane.proto"><h3>Data plane →</h3><p>Protobuf telemetry + control over MQTT.</p></a>
-      <a class="card" href="/0.2.0/examples/example-site.topology.json"><h3>Example →</h3><p>A vendor-neutral home site (validates).</p></a>
-      <a class="card" href="https://github.com/Predictive-Cloud-Ltd/lattice-spec"><h3>GitHub →</h3><p>Spec, governance, licence, RFCs.</p></a>
+      <a class="card" href="/0.3.0/topology-capability-doc.schema.json"><h3>Document schema →</h3><p>JSON Schema 2020-12 with namespaced metadata.</p></a>
+      <a class="card" href="/0.3.0/examples/example-site.topology.json"><h3>Merged site →</h3><p>A home with local and cloud access paths.</p></a>
+      <a class="card" href="/0.3.0/examples/example-hub.topology.json"><h3>Hub fragment →</h3><p>A device description from the Hub serializer with synthetic identifiers.</p></a>
+      <a class="card" href="/0.3.0/telemetry/example-hub.samples.json"><h3>Hub samples →</h3><p>Matching readings for the battery and solar array.</p></a>
+      <a class="card" href="/0.3.0/examples/power-points.topology.json"><h3>Power measurement points →</h3><p>Identify a battery reading and a Gateway total at the same site.</p></a>
+      <a class="card" href="/0.3.0/telemetry/power-points.samples.json"><h3>Power samples →</h3><p>Two views of one battery discharging. Adding them would count it twice.</p></a>
     </div>
 
-    <h2>Editor</h2>
-    <p class="muted">A live editor + validator (Swagger-Editor style) runs at <a href="https://editor.lattice-spec.org"><strong>editor.lattice-spec.org</strong></a> — paste a document, validate it, explore the topology graph, and watch derived capabilities evaluate from sample values.</p>
+    <h2>Read the examples</h2>
+    <p>The <a href="https://editor.lattice-spec.org/#example=hub">Hub example</a> opens with its readings loaded. Select <code>INVERTER_01</code> to see a 67% battery and 3,200 W of solar generation.</p>
+    <p>The power example shows 1,930 W at the battery and 1,810 W at the Gateway. Select a node to inspect where power was measured. A missing reading is unknown. A measured zero is valid.</p>
+    <p class="muted">The Hub publishes JSON samples. The separate <a href="/0.3.0/topology-data-plane.proto">draft Protobuf definition</a> is available for compatibility testing. Discovery grants no control authority.</p>
 
-    <h2>Composes, doesn't reinvent</h2>
-    <p class="muted">Aligns with <strong>Eclipse Sparkplug B</strong> (data plane), <strong>W3C WoT Thing Description</strong> (capabilities), <strong>ETSI SAREF</strong> (vocabulary), <strong>IEC CIM / NGSI-LD</strong> (city/grid), and feeds <strong>IEEE 2030.5 / OpenADR</strong>. The new bit is the cross-vendor, scale-free orchestration graph with independent read/control routing and access-path fallback.</p>
+    <h2>How Lattice fits</h2>
+    <p class="muted"><a href="https://sunspec.org/modbus/">SunSpec Modbus</a> standardises device registers. Lattice describes what the site offers. <a href="https://sagroups.ieee.org/scc21/ieee-2030-series-selection/">IEEE 2030.5</a> connects energy resources to utility programmes. Read the <a href="https://github.com/Predictive-Cloud-Ltd/lattice-spec/tree/main/0.3.0">implementation notes</a> for a worked example.</p>
+
+    <h2>v0.2.0 frozen release</h2>
+    <p><a href="/0.2.0/topology-capability-doc.schema.json">Schema</a> · <a href="/0.2.0/examples/example-site.topology.json">Example site</a> · <a href="/0.2.0/topology-data-plane.proto">Protobuf</a></p>
 
     <footer>
-      Open &amp; royalty-free — specs CC-BY-4.0, schema/code Apache-2.0.
-      Incubated within <a href="https://predbat.com">PredBat</a>; intended for a neutral foundation.
-      · <a href="https://github.com/Predictive-Cloud-Ltd/lattice-spec">github.com/Predictive-Cloud-Ltd/lattice-spec</a>
+      Open and royalty-free. Specifications CC BY 4.0, schema and code Apache 2.0.
+      Incubated within <a href="https://predbat.com">PredBat</a>.
+      · <a href="https://github.com/Predictive-Cloud-Ltd/lattice-spec">GitHub</a>
     </footer>
   </div>
 </body>

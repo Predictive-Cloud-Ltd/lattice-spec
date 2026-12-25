@@ -1,11 +1,13 @@
 # Changelog
 
-All notable changes to the Lattice specification are recorded here. The format
-is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the spec
-is versioned by **directory** — each frozen version lives in its own
-`MAJOR.MINOR.PATCH/` folder with a self-contained schema, data-plane proto, and
-worked example. Versioning follows the `topologyVersion` major-match rule: a
-consumer accepts any document whose major version it understands.
+Each frozen release lives in its own versioned directory. The [governance rules](GOVERNANCE.md) cover compatibility. The reference validator checks conformance to the exact version a producer claims.
+
+## [0.3.0] discovery and telemetry candidate (unreleased)
+
+- Add [namespaced metadata](0.3.0/README.md) and a versioned schema. Preserve every frozen 0.2.0 file.
+- Validate both versions with the same editor and command-line checks, including JSON Lines output from producers.
+- Pair a Hub fragment with its JSON samples. Display reported sums and retain local evaluation for raw inputs.
+- Use the reference merger for the editor preview. Preserve the separate draft Protobuf bytes for control compatibility checks.
 
 ## [0.2.0] — 2026-06-29
 

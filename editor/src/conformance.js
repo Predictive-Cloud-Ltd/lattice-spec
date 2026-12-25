@@ -1,4 +1,5 @@
-export const SPEC_VERSION = "0.2.0";
+export const SPEC_VERSION = "0.3.0";
+export const SUPPORTED_VERSIONS = Object.freeze(["0.2.0", SPEC_VERSION]);
 
 function add(errors, label, message) {
   errors.push(label ? `${label}: ${message}` : message);
@@ -44,8 +45,8 @@ export function checkSemanticInvariants(doc, options = {}) {
   // modes. Callers can force either mode with the `requireDataPlane` option.
   const requireDataPlane = options.requireDataPlane ?? doc.scope === "site";
 
-  if (doc.topologyVersion !== SPEC_VERSION) {
-    add(errors, label, `topologyVersion must be ${SPEC_VERSION}`);
+  if (!SUPPORTED_VERSIONS.includes(doc.topologyVersion)) {
+    add(errors, label, `topologyVersion must be ${SUPPORTED_VERSIONS.join(" or ")}`);
   }
   if (requireDataPlane && !Number.isInteger(doc.docVersion)) {
     add(errors, label, "docVersion must be an integer for data-plane conformance");

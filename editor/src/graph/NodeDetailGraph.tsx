@@ -23,7 +23,7 @@ interface NodeDetailGraphProps {
 }
 
 export function NodeDetailGraph({ node, nodeSamples }: NodeDetailGraphProps) {
-  const rf = useRef<ReactFlowInstance | null>(null);
+  const rf = useRef<ReactFlowInstance<Node<CapabilityNodeData>, Edge> | null>(null);
 
   // Layout only recomputes when the node's structure changes.
   const { initialNodes, initialEdges } = useMemo(() => {
