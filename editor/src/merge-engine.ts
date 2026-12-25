@@ -220,7 +220,11 @@ export function merge(docs: Doc[]): MergeResult {
   // sidecar (inside producer, which is additionalProperties:true). `id` is the site's own identity
   // (the subject), legitimately named by the authoritative input. docVersion is a content digest.
   const site: Doc = {
-    topologyVersion: top.item.topologyVersion ?? "0.2.0",
+    // Rank determines the winning values. Metadata from a lower-ranked 0.3
+    // producer still needs the schema that admits it.
+    topologyVersion: inputs.some(d => d.topologyVersion === "0.3.0") &&
+      inputs.every(d => d.topologyVersion === "0.2.0" || d.topologyVersion === "0.3.0")
+      ? "0.3.0" : top.item.topologyVersion ?? "0.2.0",
     scope: "site",
     producer: {
       name: "lattice-merge",
@@ -247,10 +251,7 @@ export function merge(docs: Doc[]): MergeResult {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Legacy symmetric-union preview used by the editor's Merge tab (Merge.tsx).
-// Superseded by the authority-ranked `merge` above (the cross-language reference);
-// retained so the existing UI keeps working. Do not use for new work.
-// ─────────────────────────────────────────────────────────────────────────────
+// The Merge tab adds contributor labels to the same site produced by the reference merger.
 
 type Frag = any;
 
@@ -265,71 +266,15 @@ export type MergeInfo = {
 export type MergeOutput = { doc: any; merges: MergeInfo[]; nodeCount: number };
 
 export function mergeFragments(frags: Frag[]): MergeOutput {
-  const nodes = new Map<string, any>();
-  const contributors = new Map<string, Set<string>>();
-  const rels: any[] = [];
-  const relSeen = new Set<string>();
-
-  for (const f of frags) {
-    if (!f || typeof f !== "object") continue;
-    const prov = f?.producer?.provider ?? "?";
-
-    for (const n of f.nodes ?? []) {
-      const id = n?.id;
-      if (!id) continue;
-      if (!nodes.has(id)) {
-        nodes.set(id, {
-          id,
-          kind: n.kind,
-          deviceType: n.deviceType,
-          attributes: { ...(n.attributes ?? {}) },
-          aggregate: n.aggregate,
-          accessPaths: [],
-          capabilities: [],
-        });
-        contributors.set(id, new Set());
-      }
-      const m = nodes.get(id);
-      contributors.get(id)!.add(prov);
-
-      for (const a of n.accessPaths ?? []) {
-        if (a?.id && !m.accessPaths.some((x: any) => x.id === a.id)) m.accessPaths.push(a);
-      }
-      for (const c of n.capabilities ?? []) {
-        const dup = m.capabilities.some((x: any) => x.capability === c.capability && x.accessPath === c.accessPath);
-        if (!dup) m.capabilities.push(c);
-      }
-      Object.assign(m.attributes, n.attributes ?? {});
-      if (!m.kind && n.kind) m.kind = n.kind;
-      if (!m.deviceType && n.deviceType) m.deviceType = n.deviceType;
-      if (!m.aggregate && n.aggregate) m.aggregate = n.aggregate;
-    }
-
-    for (const r of f.relationships ?? []) {
-      if (!r?.from || !r?.to || !r?.type) continue;
-      const k = `${r.from}|${r.type}|${r.to}`;
-      if (!relSeen.has(k)) {
-        relSeen.add(k);
-        rels.push(r);
-      }
-    }
-  }
-
-  const doc = {
-    topologyVersion: frags.find((f) => f?.topologyVersion)?.topologyVersion ?? "0.2.0",
-    scope: "site",
-    id: "site:merged",
-    producer: { name: "Merged (consumer)", provider: "merge" },
-    nodes: [...nodes.values()],
-    relationships: rels,
-  };
-
-  const merges: MergeInfo[] = [...nodes.keys()].map((id) => {
-    const provs = [...(contributors.get(id) ?? [])];
-    const node = nodes.get(id);
-    const aps = (node.accessPaths ?? []).map((a: any) => ({ id: a.id, provider: a.provider, preference: a.preference ?? 0 }));
-    return { id, kind: node.kind, providers: provs, accessPaths: aps, multi: provs.length > 1 || aps.length > 1 };
+  const { site: doc } = merge(frags);
+  const merges: MergeInfo[] = doc.nodes.map((node: Doc) => {
+    const providers = [...new Set<string>(frags
+      .filter(f => f.nodes?.some((n: Doc) => n.id === node.id && !n.removed))
+      .map(f => f.producer?.provider ?? "?"))];
+    const accessPaths = (node.accessPaths ?? []).map((a: Doc) => ({
+      id: a.id, provider: a.provider, preference: a.preference ?? 0,
+    }));
+    return { id: node.id, kind: node.kind, providers, accessPaths, multi: providers.length > 1 || accessPaths.length > 1 };
   });
-
-  return { doc, merges, nodeCount: nodes.size };
+  return { doc, merges, nodeCount: merges.length };
 }

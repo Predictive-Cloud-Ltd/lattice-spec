@@ -1,21 +1,23 @@
-// Copy the canonical schema + example from 0.2.0/ into src/generated/ so the
-// editor bundles a single source of truth (no drift). Run by predev/prebuild.
-import { mkdirSync, copyFileSync } from "node:fs";
+// Bundle versioned schemas locally. Never resolve a document-supplied URL.
+import { mkdirSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SPEC_VERSION, SUPPORTED_VERSIONS } from "../src/conformance.js";
 
-const here = dirname(fileURLToPath(import.meta.url)); // editor/scripts
-const editor = resolve(here, "..");                    // editor/
-const repo = resolve(editor, "..");                    // lattice-spec/
+const here = dirname(fileURLToPath(import.meta.url));
+const editor = resolve(here, "..");
+const repo = resolve(editor, "..");
 const out = resolve(editor, "src/generated");
 mkdirSync(out, { recursive: true });
 
-copyFileSync(
-  resolve(repo, "0.2.0/topology-capability-doc.schema.json"),
-  resolve(out, "schema.json"),
-);
-copyFileSync(
-  resolve(repo, "0.2.0/examples/example-site.topology.json"),
-  resolve(out, "example.json"),
-);
-console.log("copy-artifacts: wrote src/generated/{schema.json,example.json}");
+const schemas = Object.fromEntries(SUPPORTED_VERSIONS.map(version => [
+  version, JSON.parse(readFileSync(resolve(repo, version, "topology-capability-doc.schema.json"), "utf8")),
+]));
+writeFileSync(resolve(out, "schemas.json"), JSON.stringify(schemas));
+copyFileSync(resolve(repo, SPEC_VERSION, "examples/example-site.topology.json"), resolve(out, "example.json"));
+for (const name of ["example-hub", "power-points"]) {
+  for (const [dir, suffix] of [["examples", "topology"], ["telemetry", "samples"]]) {
+    const file = name + "." + suffix + ".json";
+    copyFileSync(resolve(repo, SPEC_VERSION, dir, file), resolve(out, file));
+  }
+}

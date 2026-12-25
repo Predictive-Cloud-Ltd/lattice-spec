@@ -1,8 +1,6 @@
 # Implementing Lattice
 
-> **Lattice is OpenAPI for energy-device capabilities:** producers describe devices, mergers reconcile sources, and controllers operate against generic capabilities instead of vendor code.
-
-This is the adopter's guide and self-certification checklist. The normative schema is [`0.2.0/topology-capability-doc.schema.json`](0.2.0/topology-capability-doc.schema.json); the behaviours below are pinned by language-neutral conformance corpora ([`conformance/`](conformance/)). If your implementation passes those corpora and meets the [acceptance criteria](#acceptance-criteria), it is credible — in any language, including obscure ones.
+For discovery and telemetry start with the [0.3.0 candidate](0.3.0/README.md). The [0.2.0 schema](0.2.0/topology-capability-doc.schema.json) remains frozen. The [conformance corpora](conformance/) exercise merging, resolution and transforms across implementations.
 
 ## The problem
 
@@ -21,7 +19,11 @@ Define a **data contract, not a vendor SDK.** Each producer emits a Lattice **fr
 5. **Site document** — the merged `scope:"site"` doc that controllers consume.
 6. **Controller** — resolves desired capabilities into concrete reads/writes without vendor-specific planning.
 
-## Minimum implementation profile
+## Read-only discovery (L1)
+
+Validate a producer fragment, identify the available measurements and match them to known devices. The [Hub profile](0.3.0/README.md) includes the topic shapes, example readings and the roles of SunSpec Modbus and IEEE 2030.5. Verify that a missing or invalid document cannot change configured entities, device ownership or write paths. This profile requires no control implementation.
+
+## Merged site and controller profile
 
 To stand this up on hardware or in any language, support this subset first — you do **not** need every advanced feature to be useful:
 
@@ -99,7 +101,7 @@ The controller decides *what* to do generically; adapters only execute declared 
 
 ## Data plane & versioning
 
-Telemetry and control ride a compact `docVersion + cap_ref` binding (protobuf: [`0.2.0/topology-data-plane.proto`](0.2.0/topology-data-plane.proto)). `cap_ref` identifies a `(node, capability)` within a document; `docVersion` identifies the document a consumer is decoding/encoding against. A consumer that sees an unknown `docVersion` re-reads the retained topology.
+Select the wire format independently of the schema. Hub JSON samples use node and capability names. The optional [draft 0.3.0 Protobuf](0.3.0/topology-data-plane.proto) and [frozen 0.2.0 Protobuf](0.2.0/topology-data-plane.proto) use a compact `docVersion + cap_ref` binding. `cap_ref` identifies a `(node, capability)` within a document; `docVersion` identifies the document a consumer is decoding/encoding against. A consumer that sees an unknown `docVersion` re-reads the retained topology.
 
 `docVersion` is **implementation-local**: each merged document is produced by one merger that owns its `docVersion`, and consumers use the concrete document they were handed. It is therefore *not* pinned across languages in the merge corpus (the corpus normalizes it out and pins merge *semantics*). Each implementation mints its own deterministic, content-derived `docVersion`; that it is a positive integer which changes with content is an in-language test. (If a future model needs independent mergers to produce *interchangeable* `doc_version`s, that requires canonical digest rules and pinning the exact value — out of scope today.)
 
@@ -115,7 +117,7 @@ Three language-neutral golden corpora are the cross-language contract. Each is a
 
 The **reference implementation** is the editor's TypeScript: [`editor/src/merge-engine.ts`](editor/src/merge-engine.ts), [`editor/src/resolve-engine.ts`](editor/src/resolve-engine.ts), and [`editor/src/transform-engine.ts`](editor/src/transform-engine.ts), pinned by these corpora via the runners in [`editor/scripts/`](editor/scripts/). A second-language implementation adopts the *same* corpus files — that is what makes "similar implementation" mean "provably identical."
 
-## Acceptance criteria
+## Acceptance criteria for a full controller
 
 An implementation is credible when:
 

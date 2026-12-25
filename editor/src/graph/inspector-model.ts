@@ -58,6 +58,12 @@ export function buildTopologyModel(
   return { nodes, edges };
 }
 
+function derivedInputs(derived: any): any[] {
+  return derived.op === "ratio"
+    ? [derived.num, derived.den].filter(input => input?.ref)
+    : Array.isArray(derived.inputs) ? derived.inputs : [];
+}
+
 export function buildNodeDetail(node: any, nodeSamples: Record<string, number>): NodeDetail {
   const offers: any[] = node?.capabilities ?? [];
   const byName: Record<string, any> = {};
@@ -70,7 +76,7 @@ export function buildNodeDetail(node: any, nodeSamples: Record<string, number>):
     if (!o?.derived) return 0;
     // Clone `seen` per branch so a shared sub-node reached via two paths is
     // counted on each, not blocked as a cycle after the first visit.
-    const ins = (o.derived.inputs ?? []).map((i: any) => depthOf(i.ref, new Set(seen)));
+    const ins = derivedInputs(o.derived).map((i: any) => depthOf(i.ref, new Set(seen)));
     return 1 + (ins.length ? Math.max(...ins) : 0);
   };
 
@@ -79,16 +85,21 @@ export function buildNodeDetail(node: any, nodeSamples: Record<string, number>):
   for (const o of offers) {
     if (!o.read && !o.derived) continue; // control-only handled below
     const cap = o.capability;
-    const detail = o.derived
-      ? `${o.derived.op ?? "sum"}(${(o.derived.inputs ?? [])
+    const binding = o.derived?.op === "ratio"
+      ? `${o.derived.num?.factor ?? 1} × ${o.derived.num?.ref} / ${o.derived.den?.ref}`
+      : o.derived
+      ? `${o.derived.op ?? "sum"}(${derivedInputs(o.derived)
           .map((i: any) => `${i.ref}${i.weight !== undefined && i.weight !== 1 ? `×${i.weight}` : ""}`)
           .join(", ")})`
       : fmtBinding(o.read, "read");
+    const point = o["x-predbat:powerPoint"];
+    const detail = ["battery-dc", "inverter-ac", "gateway-total"].includes(point)
+      ? point + " · " + binding : binding;
     caps.push({
       id: cap, capability: cap, kind: o.derived ? "derived" : "read",
       detail, value: fmtVal(evalNodeCapability(node, cap, nodeSamples)), depth: depthOf(cap),
     });
-    if (o.derived) (o.derived.inputs ?? []).forEach((inp: any, i: number) =>
+    if (o.derived) derivedInputs(o.derived).forEach((inp: any, i: number) =>
       edges.push({
         id: `${cap}<-${inp.ref}-${i}`, source: inp.ref, target: cap,
         label: inp.weight !== undefined && inp.weight !== 1 ? `×${inp.weight}` : "",

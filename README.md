@@ -1,51 +1,26 @@
 # Lattice
 
-**An open standard for describing device topology & capability — "OpenAPI for energy devices."**
+Lattice describes an energy site as a graph. A gateway can describe the devices it sees, a cloud service can contribute a second path to the same inverter, and a consumer can inspect both sources using shared capability names.
 
-[![spec](https://img.shields.io/badge/spec-v0.2.0-blue)](spec/) [![licence](https://img.shields.io/badge/licence-CC--BY--4.0%20%2F%20Apache--2.0-green)](LICENSE.md)
+**v0.3.0 is a discovery and telemetry candidate.** [v0.2.0](0.2.0/) remains the frozen release. The versioned files here are the source for [lattice-spec.org](https://lattice-spec.org). See the [changelog](CHANGELOG.md) for release status.
 
-> **Status:** v0.2.0 — first frozen release. The `0.2.0/` artifacts are stable; subsequent changes are cut as new versioned directories rather than edited in place. See [`CHANGELOG.md`](CHANGELOG.md). Canonical home: **https://lattice-spec.org**. The name *Lattice* is provisional pending a trademark check. Incubated within [PredBat](https://predbat.com); intended for donation to a neutral foundation (LF Energy / Eclipse Foundation) once external adopters exist.
+## Try a Hub fragment
 
-## What it is
+Open the [Hub demo](https://editor.lattice-spec.org/#example=hub) or run the [editor](editor/README.md) locally. Paste the [example topology](0.3.0/examples/example-hub.topology.json) into the document pane and the [matching samples](0.3.0/telemetry/example-hub.samples.json) into the samples pane. On `INVERTER_01`, the reported PV power is 3,200 W and battery state of charge is 67%. The device identifiers and readings are synthetic. The Hub serializer and telemetry emitter produced the two JSON documents.
 
-A vendor-neutral, machine-readable way to describe a site's devices — what's there, how it's wired together, what each can measure or do, and concretely how to read/control it — as a published **document** any consumer ingests with **zero per-vendor controller-planning code** (for conformant L1 reads/controls; per-protocol adapters and tier-2 execution still exist). The same model is **scale-free**: it describes a single battery cell, a home, a building, or an entire city.
+## Choose a version
 
-Just as a web API ships an `openapi.json` and any client talks to it without bespoke code, a device (or a vendor's cloud) publishes a **Lattice document** and any consumer can read and control it.
+| Version | Document | Examples | Wire format |
+| --- | --- | --- | --- |
+| [0.3.0 candidate](0.3.0/README.md) | [Schema](0.3.0/topology-capability-doc.schema.json) | [Site](0.3.0/examples/example-site.topology.json), [Hub fragment](0.3.0/examples/example-hub.topology.json) | [Hub JSON](0.3.0/telemetry/example-hub.samples.json), [separate draft Protobuf](0.3.0/topology-data-plane.proto) |
+| 0.2.0 frozen | [Schema](0.2.0/topology-capability-doc.schema.json) | [Site](0.2.0/examples/example-site.topology.json) | [Protobuf](0.2.0/topology-data-plane.proto) |
 
-## One model, layered
+The validator selects a local schema by exact `topologyVersion` and checks references and semantics. A fragment may describe controls. Its presence grants no authority to operate hardware.
 
-- **Topology** — a graph of nodes connected by typed, directed relationships (`contains` / `measures` / `controls` / `powers`).
-- **Capabilities** — domain-agnostic read/control affordances (`battery.soc`, `battery.charge_power_limit`, `thermal.temperature`, …). Telemetry and control are the read-face and control-face of one capability.
-- **Bindings** — the concrete "how" (protocol / address / encoding / scaling), reachable via one or more **ranked access paths** with fallback (local gateway *or* manufacturer cloud).
-- **Data plane** — protobuf telemetry + high-level control intents over MQTT, *typed by* the document (a `cap_ref` codec; aligns with Eclipse Sparkplug B).
+## Implement and contribute
 
-## Normative artifacts (v0.2.0)
+- Read the [implementation guide](IMPLEMENTING.md), [Hub profile and standards mapping](0.3.0/README.md) and [design drafts](spec/).
+- Run the [editor and tests](editor/README.md) against the shared [conformance cases](conformance/).
+- See [governance](GOVERNANCE.md), [contribution rules](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
-- **Meta-schema** (JSON Schema 2020-12): [`0.2.0/topology-capability-doc.schema.json`](0.2.0/topology-capability-doc.schema.json) — canonical `$id`: `https://lattice-spec.org/0.2.0/topology-capability-doc.schema.json`
-- **Data plane** (protobuf): [`0.2.0/topology-data-plane.proto`](0.2.0/topology-data-plane.proto)
-- **Worked example** (vendor-neutral; validates against the schema): [`0.2.0/examples/example-site.topology.json`](0.2.0/examples/example-site.topology.json)
-- **Conformance corpora** (language-neutral golden tests): [`conformance/merge/`](conformance/merge/), [`conformance/resolve/`](conformance/resolve/), and [`conformance/transform/`](conformance/transform/)
-
-## Implementing
-
-New to Lattice or porting it to another language/runtime? See **[`IMPLEMENTING.md`](IMPLEMENTING.md)** — the adopter's guide: the core model, a minimum implementation profile, the merge/controller rules, and a self-certification checklist backed by the conformance corpora.
-
-## Specification (drafts)
-
-See [`spec/`](spec/): the model, how a document is built (discovery/descriptors/merge), how a consumer uses it, the document format, the MQTT data plane, and prior-art positioning.
-
-## Editor
-
-A live editor + validator (Swagger-Editor style) is planned at **editor.lattice-spec.org** — paste a Lattice document, validate against the schema, and visualise the topology graph.
-
-## Positioning
-
-Lattice **composes** with existing standards rather than reinventing them: the data plane aligns with **Eclipse Sparkplug B**, capabilities map to **W3C WoT Thing Description**, vocabulary to **ETSI SAREF**, city/grid scale to **IEC CIM / NGSI-LD**, and it feeds grid-facing control (**IEEE 2030.5 / OpenADR**). Its novel contribution is the cross-vendor, scale-free orchestration graph with independent read/control routing and access-path fallback. See [`spec/2026-06-17-prior-art-positioning-design.md`](spec/2026-06-17-prior-art-positioning-design.md).
-
-## Licence
-
-Open and royalty-free. Specification text under **CC-BY-4.0**; schema, `.proto`, examples and reference code under **Apache-2.0**. See [`LICENSE.md`](LICENSE.md).
-
-## Governance & contributing
-
-Open, vendor-neutral, RFC-based — see [`GOVERNANCE.md`](GOVERNANCE.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md). By participating you agree to the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+Lattice is incubated within [PredBat](https://predbat.com). The name is provisional. The project intends to move to a neutral foundation as adoption grows. Specification text is CC BY 4.0. Schema, Protobuf, examples and reference code are Apache 2.0. See the [licence](LICENSE.md).

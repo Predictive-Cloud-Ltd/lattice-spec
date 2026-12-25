@@ -3,6 +3,8 @@
 // from the descriptor's capabilities/bindings -> emit a fragment.
 // The catalog here is vendor-neutral and illustrative.
 
+import { SPEC_VERSION } from "./conformance.js";
+
 export type Probe = { serial?: string; dtc?: string; fw?: number; aioCount?: number; [k: string]: unknown };
 
 type Descriptor = {
@@ -11,6 +13,7 @@ type Descriptor = {
   dtcHi?: number;        // match (parseInt(dtc,16) >> 8)
   serialPrefix?: string; // match serial.startsWith(...)
   probe?: string;        // a probe field that must be > 0 (e.g. aioCount)
+  ratedW?: number;
   aggregate?: any;
   contains?: string;     // child descriptor key
   capabilities: any[];
@@ -29,18 +32,18 @@ const CATALOG: Descriptor[] = [
   },
   {
     key: "example-hybrid-inverter", kind: "inverter",
-    dtcHi: 0x80, serialPrefix: "INV",
+    dtcHi: 0x80, serialPrefix: "INV", ratedW: 3600,
     capabilities: [
       { capability: "battery.soc", accessPath: "gw-local", unit: "%", read: { protocol: "modbus", op: "read_input", address: 60 } },
       { capability: "battery.charge_power_limit", accessPath: "gw-local", unit: "W", constraints: { min: 0, max: "rated" },
-        read: { protocol: "modbus", op: "read_holding", address: 80 }, control: { protocol: "modbus", op: "write_single", address: 80 } },
+        read: { protocol: "modbus", op: "read_holding", address: 80 }, shape: "setpoint", tier: 1, control: { protocol: "modbus", op: "write_single", address: 80 } },
     ],
   },
   {
     key: "example-evse", kind: "ev_charger", serialPrefix: "EVSE",
     capabilities: [
       { capability: "ev_charger.charge_current_limit", accessPath: "gw-local", unit: "A", constraints: { min: 0, max: 32 },
-        control: { protocol: "modbus", op: "write_single", address: 300 } },
+        shape: "setpoint", tier: 1, control: { protocol: "modbus", op: "write_single", address: 300 } },
     ],
   },
   {
@@ -78,7 +81,7 @@ export function discover(probes: Probe[]): { matches: Match[]; fragment: any } {
     nodes.push({
       id: m.probe.serial,
       kind: m.descriptor.kind,
-      deviceType: m.descriptor.key,
+      ...(m.descriptor.ratedW ? { attributes: { ratedW: m.descriptor.ratedW } } : {}),
       accessPaths: [{ id: "gw-local", provider: "local-gateway", locality: "local", transport: "modbus", preference: 10 }],
       ...(m.descriptor.aggregate ? { aggregate: m.descriptor.aggregate } : {}),
       capabilities: m.descriptor.capabilities,
@@ -95,7 +98,7 @@ export function discover(probes: Probe[]): { matches: Match[]; fragment: any } {
     }
   }
   const fragment = {
-    topologyVersion: "0.2.0",
+    topologyVersion: SPEC_VERSION,
     scope: "fragment",
     producer: { name: "Local gateway (discovered)", provider: "local-gateway" },
     nodes,

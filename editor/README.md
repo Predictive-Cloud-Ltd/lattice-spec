@@ -1,18 +1,15 @@
 # Lattice Editor
 
-A live editor, validator and topology visualiser for [Lattice](https://lattice-spec.org) documents — deployed at **editor.lattice-spec.org**.
+The editor validates 0.2.0 and 0.3.0 documents using local schemas and the same semantic checks as the command line. The default example is the 0.3.0 site. The build copies versioned artifacts from the repository using `scripts/copy-artifacts.mjs`.
 
-- **Monaco** editor (left) — paste/edit a Lattice document.
-- **Live validation** against the meta-schema via `ajv` (JSON Schema 2020-12).
-- **Topology graph** (React Flow + dagre auto-layout) with device cards, a samples pane that live-evaluates derived capabilities, a click-to-open per-node derivation graph, + a capability list rendered from the document.
-
-The schema and example are copied from the repo's `0.2.0/` at build time (`scripts/copy-artifacts.mjs`) — single source of truth, no drift.
+To replay the Hub example, paste the [fragment](../0.3.0/examples/example-hub.topology.json) and [samples](../0.3.0/telemetry/example-hub.samples.json) into the editor and samples panes. Select the inverter to inspect its measured and derived capabilities. The Merge tab uses the reference merger. Discover simulates probes locally.
 
 ## Develop
 
 ```bash
 cd editor
-npm install
+npm ci
+npm test
 npm run dev      # http://localhost:5173
 ```
 
@@ -20,6 +17,7 @@ npm run dev      # http://localhost:5173
 
 ```bash
 npm run build    # outputs to editor/dist
+./node_modules/.bin/tsc --noEmit
 ```
 
 ## Deploy (Cloudflare Pages → editor.lattice-spec.org)

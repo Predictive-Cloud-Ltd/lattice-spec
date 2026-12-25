@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import example from "./generated/example.json";
+import hub from "./generated/example-hub.topology.json";
+import hubSamples from "./generated/example-hub.samples.json";
+import power from "./generated/power-points.topology.json";
+import powerSamples from "./generated/power-points.samples.json";
 import { validateDoc } from "./validate";
 import { TopologyCanvas } from "./graph/TopologyCanvas";
 import { NodeDetailGraph } from "./graph/NodeDetailGraph";
@@ -12,7 +16,15 @@ import { buildShareUrl, decodeDoc, docFromHash } from "./share-link";
 
 export default function App() {
   const [mode, setMode] = useState<"editor" | "merge" | "discover">("editor");
-  const [text, setText] = useState<string>(JSON.stringify(example, null, 2));
+  // Only bundled examples can initialise the samples pane. Shared documents carry no readings.
+  const [demo] = useState(() => {
+    switch (window.location.hash) {
+      case "#example=hub": return { doc: hub, samples: hubSamples };
+      case "#example=power": return { doc: power, samples: powerSamples };
+      default: return null;
+    }
+  });
+  const [text, setText] = useState(() => JSON.stringify(demo?.doc ?? example, null, 2));
   const [shareLabel, setShareLabel] = useState<string>("Share");
 
   // On first load, if the URL carries a shared document (#doc=…), decode it into
@@ -43,7 +55,7 @@ export default function App() {
     window.setTimeout(() => setShareLabel("Share"), 2000);
   }
 
-  const [samplesText, setSamplesText] = useState<string>(DEFAULT_SAMPLES_TEXT);
+  const [samplesText, setSamplesText] = useState(() => demo ? JSON.stringify(demo.samples, null, 2) : DEFAULT_SAMPLES_TEXT);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Parse samples, retaining the last good value on JSON errors so the graph
@@ -76,14 +88,14 @@ export default function App() {
   }, [text]);
 
   const result = useMemo(
-    () => (parsed.obj != null ? validateDoc(parsed.obj) : null),
-    [parsed.obj],
+    () => (parsed.err === null ? validateDoc(parsed.obj) : null),
+    [parsed.obj, parsed.err],
   );
 
   const status = parsed.err
-    ? { cls: "bad", msg: `Invalid JSON — ${parsed.err}` }
+    ? { cls: "bad", msg: `Invalid JSON, ${parsed.err}` }
     : result?.ok
-      ? { cls: "ok", msg: "✓ Valid Lattice document" }
+      ? { cls: "ok", msg: `✓ Valid Lattice v${(parsed.obj as { topologyVersion: string }).topologyVersion} document` }
       : result?.schemaErrors.length
         ? { cls: "bad", msg: `✗ ${result.schemaErrors.length} schema error(s)` }
         : { cls: "bad", msg: `✗ ${result?.conformanceErrors.length ?? 0} conformance error(s)` };
@@ -164,7 +176,7 @@ export default function App() {
               onChange={(e) => setSamplesText(e.target.value)}
               spellCheck={false}
             />
-            {samplesParse.err && <div className="err">Invalid JSON — {samplesParse.err} (showing last valid samples)</div>}
+            {samplesParse.err && <div className="err">Invalid JSON, {samplesParse.err} (showing last valid samples)</div>}
           </div>
 
           {selectedNode && (

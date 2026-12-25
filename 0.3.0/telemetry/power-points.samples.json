@@ -1,0 +1,10 @@
+{
+  "CH_ONE": {
+    "battery.soc": 65,
+    "battery.power": -1930
+  },
+  "GW_TEST": {
+    "battery.soc": 65,
+    "battery.power": -1810
+  }
+}

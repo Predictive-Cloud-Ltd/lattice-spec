@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
+import { SPEC_VERSION } from "./conformance.js";
+import { validateDoc } from "./validate";
 import { mergeFragments } from "./merge-engine";
 import { TopologyCanvas } from "./graph/TopologyCanvas";
 
 const FRAG_A = `{
-  "topologyVersion": "0.2.0",
+  "topologyVersion": "${SPEC_VERSION}",
   "scope": "fragment",
   "producer": { "name": "Local gateway", "provider": "local-gateway" },
   "nodes": [
@@ -22,7 +24,7 @@ const FRAG_A = `{
         { "capability": "battery.soc", "accessPath": "gw-local", "unit": "%",
           "read": { "protocol": "modbus", "op": "read_input", "address": 60 } },
         { "capability": "battery.charge_power_limit", "accessPath": "gw-local", "unit": "W",
-          "control": { "protocol": "modbus", "op": "write_single", "address": 80 } }
+          "shape": "setpoint", "tier": 1, "control": { "protocol": "modbus", "op": "write_single", "address": 80 } }
       ]
     }
   ],
@@ -30,7 +32,7 @@ const FRAG_A = `{
 }`;
 
 const FRAG_B = `{
-  "topologyVersion": "0.2.0",
+  "topologyVersion": "${SPEC_VERSION}",
   "scope": "fragment",
   "producer": { "name": "Vendor cloud", "provider": "example-cloud" },
   "nodes": [
@@ -41,7 +43,7 @@ const FRAG_B = `{
         { "capability": "battery.soc", "accessPath": "vendor-cloud", "unit": "%",
           "read": { "protocol": "cloud-api", "op": "get", "address": "/v1/inverters/{id}/soc" } },
         { "capability": "battery.charge_power_limit", "accessPath": "vendor-cloud", "unit": "W",
-          "control": { "protocol": "cloud-api", "op": "post", "address": "/v1/inverters/{id}/commands/set-charge-rate" } }
+          "shape": "setpoint", "tier": 2, "control": { "protocol": "cloud-api", "op": "post", "address": "/v1/inverters/{id}/commands/set-charge-rate" } }
       ]
     }
   ]
@@ -63,25 +65,25 @@ export function Merge() {
   const pb = useMemo(() => parse(b), [b]);
 
   const merged = useMemo(() => {
-    const frags = [pa.obj, pb.obj].filter(Boolean);
-    return frags.length ? mergeFragments(frags) : null;
+    if (!validateDoc(pa.obj).ok || !validateDoc(pb.obj).ok) return null;
+    return mergeFragments([pa.obj, pb.obj]);
   }, [pa.obj, pb.obj]);
 
   return (
     <div className="merge">
       <div className="merge-inputs">
         <div className="frag">
-          <div className="frag-head">Fragment A <span className="muted small">{pa.obj?.producer?.provider ?? (pa.err ? "invalid JSON" : "")}</span></div>
+          <div className="frag-head">Fragment A <span className="muted small">{String(pa.obj?.producer?.provider ?? "") || (pa.err ? "invalid JSON" : "")}</span></div>
           <textarea value={a} onChange={(e) => setA(e.target.value)} spellCheck={false} />
         </div>
         <div className="frag">
-          <div className="frag-head">Fragment B <span className="muted small">{pb.obj?.producer?.provider ?? (pb.err ? "invalid JSON" : "")}</span></div>
+          <div className="frag-head">Fragment B <span className="muted small">{String(pb.obj?.producer?.provider ?? "") || (pb.err ? "invalid JSON" : "")}</span></div>
           <textarea value={b} onChange={(e) => setB(e.target.value)} spellCheck={false} />
         </div>
       </div>
 
       <div className="merge-out">
-        <div className="section">Merged graph <span className="muted small">— by node identity ({merged?.nodeCount ?? 0} nodes)</span></div>
+        <div className="section">Merged graph <span className="muted small">by node identity ({merged?.nodeCount ?? 0} nodes)</span></div>
         <TopologyCanvas doc={merged?.doc} samples={null} selectedId={null} onSelect={() => {}} />
 
         <div className="section">Merged nodes</div>
@@ -102,12 +104,11 @@ export function Merge() {
               </div>
             </div>
           ))}
-          {!merged && <div className="muted small">Both fragments must be valid JSON.</div>}
+          {!merged && <div className="muted small">Both inputs must be valid Lattice documents.</div>}
         </div>
         <p className="muted small merge-note">
-          The same <code>id</code> from two producers becomes one node carrying both access paths — ranked, with the
-          ★ preferred one and ↳ fallback(s). That's the multi-vendor composition: a device reachable via the local
-          gateway <em>and</em> the vendor cloud.
+          A shared <code>id</code> joins both producers on one node. The star marks the preferred access path.
+          The arrow marks a fallback.
         </p>
       </div>
     </div>

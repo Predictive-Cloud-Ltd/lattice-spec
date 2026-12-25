@@ -85,3 +85,15 @@ test("diamond-shaped derivation evaluates both paths (shared node is not a cycle
 test("a genuine cycle is still caught after the per-path fix", () => {
   assert.equal(evalNodeCapability(node, "cycle.a", { x: 10 }), undefined);
 });
+
+test("reported ratios including zero take priority and missing or zero divisors stay unknown", () => {
+  const n = { capabilities: [{ capability: "battery.capacity", derived: {
+    op: "ratio", num: { ref: "battery.remaining", factor: 100 }, den: { ref: "battery.soc" },
+  } }] };
+  const get = samples => evalNodeCapability(n, "battery.capacity", samples);
+  assert.equal(get({ "battery.capacity": 12000 }), 12000);
+  assert.equal(get({ "battery.capacity": 0, "battery.remaining": 4500, "battery.soc": 50 }), 0);
+  assert.equal(get({ "battery.remaining": 4500, "battery.soc": 50 }), 9000);
+  assert.equal(get({ "battery.remaining": 0, "battery.soc": 0 }), undefined);
+  assert.equal(get({ "battery.remaining": 10 }), undefined);
+});

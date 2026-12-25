@@ -1,5 +1,5 @@
 // Per-node capability evaluation: register-backed reads come from samples,
-// derived offers compute a weighted sum (the only op the spec's producers emit).
+// derived offers may report their result or use a weighted sum or ratio.
 // Ported from predbat-saas src/lib/lattice/consumer.ts (evalCap).
 export type NodeSamples = Record<string, number>;
 
@@ -31,10 +31,20 @@ function evalCap(
   const offer = (node?.capabilities || []).find((o: any) => o.capability === cap);
   if (!offer) return sampleOf(nodeSamples, cap); // undeclared ref -> direct sample
   if (offer.derived) {
-    // Only "sum" (and absent op, treated as sum) is implemented. Anything else
-    // returns undefined so the UI shows "—" rather than a wrong number.
-    const op: string | undefined = offer.derived.op;
-    if (op !== undefined && op !== "sum") return undefined;
+    // A finite engineering value needs no reconstruction, even for a ratio.
+    const reported = sampleOf(nodeSamples, cap);
+    if (reported !== undefined) return reported;
+    const op = offer.derived.op ?? "sum";
+    if (op === "ratio") {
+      const { num, den } = offer.derived;
+      if (!num?.ref || !den?.ref) return undefined;
+      const numerator = evalCap(node, num.ref, nodeSamples, new Set(seen));
+      const denominator = evalCap(node, den.ref, nodeSamples, new Set(seen));
+      if (numerator == null || !denominator) return undefined;
+      const value = (num.factor ?? 1) * numerator / denominator;
+      return Number.isFinite(value) ? value : undefined;
+    }
+    if (op !== "sum" || !Array.isArray(offer.derived.inputs) || !offer.derived.inputs.length) return undefined;
     let total = 0;
     for (const inp of offer.derived.inputs || []) {
       // Clone `seen` per branch: a capability legitimately reached via two
@@ -44,7 +54,7 @@ function evalCap(
       if (v == null) return undefined;
       total += (inp.weight ?? 1) * v;
     }
-    return total;
+    return Number.isFinite(total) ? total : undefined;
   }
   return sampleOf(nodeSamples, cap); // register-backed read -> sampled value
 }
